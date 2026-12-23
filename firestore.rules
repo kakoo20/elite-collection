@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{db}/documents {
+  function own(uid) { return request.auth != null && request.auth.uid == uid; }
+  function admin() { return request.auth != null && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
+  match /users/{uid} {
+   allow read: if own(uid);
+   allow create: if own(uid) && request.resource.data.role == 'customer';
+   allow update: if own(uid) && request.resource.data.role == resource.data.role;
+  }
+  match /userState/{uid} { allow read, write: if own(uid); }
+  match /orders/{id} {
+   allow create: if request.auth != null && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'demo';
+   allow read: if request.auth != null && (resource.data.userId == request.auth.uid || admin());
+  }
+  match /storeConfig/main { allow read: if true; allow write: if admin(); }
+ }
+}

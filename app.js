@@ -1,0 +1,101 @@
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const DB=Store.get(),P=DB.products,C=esc(DB.s.cur);
+const price=p=>p.sale>0&&p.sale<p.p?p.sale:p.p,out=p=>p.tags.includes('SOLD OUT')||!ALL_SIZES.some(s=>p.stock[s]>0);
+const tag=p=>price(p)<p.p?`${C}${price(p)} <s>${C}${p.p}</s> <small style="color:var(--red)">${Math.round(100-price(p)/p.p*100)}% OFF</small>`:C+p.p;
+const pick=p=>sel[p.id]||(p.stock.M>0?'M':ALL_SIZES.find(s=>p.stock[s]>0));
+const ALL_SIZES=window.SIZES||['S','M','L','XL','2XL'],get=id=>P.find(x=>x.id==id);
+function renderChrome(activePage){const s=DB.s;
+$('#site-header').innerHTML=`${s.barOn?`<div class="bar" style="border-color:${esc(s.color)}">${esc(s.bar)}</div>`:''}${s.maint?'<div class="bar">COMING SOON: A NEW DROP IS BEING PREPARED</div>':''}
+<nav>
+<a class="brand" href="index.html"><img src="img/logo.jpg" alt="ELITE dragon logo">ELITE</a>
+<div class="links"><a href="shop.html">NEW ARRIVALS</a><a href="shop.html">COLLECTIONS</a><a href="shop.html#outerwear">OUTERWEAR</a><a href="shop.html#hoodies">STREETWEAR</a><a href="shop.html#accessories">ACCESSORIES</a><a href="editorial.html">EDITORIAL</a><a href="about.html">ABOUT</a></div>
+<div class="icons"><button data-act="search" aria-label="Search"><i data-lucide="search">⌕</i></button><button class="acct" data-act="acct" aria-label="Account"><i data-lucide="user">☺</i><span id="who"></span></button><button data-act="wish" aria-label="Wishlist"><i data-lucide="heart">♡</i></button><button data-act="bag" aria-label="Shopping bag"><i data-lucide="shopping-bag">Bag</i><span class="badge" id="count">0</span></button><button id="burger" data-act="menu" aria-label="Menu"><i data-lucide="menu">☰</i></button></div>
+</nav>`;
+$('#site-footer').innerHTML=`<div><a class="brand" href="index.html"><img src="img/logo.jpg" alt="">ELITE</a></div>
+<div><h3>Join the inner circle</h3><form class="news" id="news"><input type="email" required placeholder="Email address" aria-label="Email address"><button aria-label="Subscribe">→</button></form></div>
+<div><a href="shop.html">Shop</a><a href="editorial.html">Editorial</a><a href="about.html">About</a></div>
+<div><a href="#" data-say="Instagram link coming soon">Instagram</a><a href="#" data-say="TikTok link coming soon">TikTok</a><a href="#" data-say="Privacy policy coming soon">Privacy</a><a href="#" data-say="Terms coming soon">Terms</a><small>© 2026 ELITE</small></div><a href="admin.html">OWNER LOGIN</a>`;
+$$('.links a').forEach(a=>a.getAttribute('href')==activePage&&a.setAttribute('aria-current','page'))}
+renderChrome((location.pathname.split('/').pop()||'index.html')+location.hash);
+
+const load=(k,d)=>{try{return JSON.parse(localStorage[k])||d}catch(e){return d}},save=()=>{try{localStorage.elbag=JSON.stringify(bag);localStorage.elwish=JSON.stringify(wish)}catch(e){}cloudPush()};
+let bag=load('elbag',[]),wish=load('elwish',[]),sel={},filter='ALL',view='',timer;
+const icons=()=>window.lucide&&lucide.createIcons();
+function say(m){const t=$('#toast');t.textContent=m;t.className='on';clearTimeout(timer);timer=setTimeout(()=>t.className='',2200)}
+const pills=id=>{const p=get(id);return`<div class="sizes">${ALL_SIZES.filter(s=>s in p.stock).map(s=>`<button class="pill ${pick(p)==s?'a':''}" data-size="${s}" data-id="${id}" ${p.stock[s]>0?'':'disabled style="opacity:.3"'}>${s}</button>`).join('')}</div>`};
+const heart=id=>`<button class="heart ${wish.includes(id)?'a':''}" data-heart="${id}" aria-label="Wishlist">${wish.includes(id)?'♥':'♡'}</button>`;
+function grid(){if(!$('#grid'))return;$('#tabs').innerHTML=['ALL','OUTERWEAR','HOODIES','BOTTOMS','ACCESSORIES'].map(f=>`<button class="${f==filter?'a':''}" data-f="${f}">${f}</button>`).join('');
+const l=P.filter(p=>filter=='ALL'||p.c==filter);
+$('#grid').innerHTML=l.map(p=>`<article class="card"><button class="pic" data-view="${p.id}" aria-label="Quick view ${esc(p.n)}"><img src="${esc(p.img[0])}" alt="${esc(p.n)}"></button><span class="new">${out(p)?'SOLD OUT':esc(p.tags.join(' · '))}</span>${heart(p.id)}<h3><a href="product.html#${p.id}">${esc(p.n)}</a></h3>${tag(p)}${pills(p.id)}<button class="btn wide" data-add="${p.id}" ${out(p)?'disabled':''}><i data-lucide="shopping-bag"></i> QUICK ADD</button></article>`).join('')||'<p>Accessories are coming soon. Choose ALL to see current pieces.</p>';icons()}
+const row=p=>`<div class="row"><img src="${esc(p.img[0])}" alt=""><button data-view="${p.id}" style="text-align:left">${esc(p.n)}<br>${tag(p)}</button></div>`;
+function find(q){$('#results').innerHTML=P.filter(p=>(p.n+p.c).toLowerCase().includes(q.toLowerCase())).map(row).join('')||'<p>No matches. Try “hoodie”.</p>'}
+const detail=p=>`<div class="qv"><img src="${esc(p.img[0])}" alt="${esc(p.n)}"><div><h2>${esc(p.n)}</h2><h3>${tag(p)}</h3><p>${esc(p.d)}</p><p><small>${esc(p.fab)}<br>${esc(p.fit)}</small></p><div style="display:flex;gap:6px">${p.img.slice(1).map(u=>`<img src="${esc(u)}" width="64" alt="">`).join('')}</div>${pills(p.id)}<details><summary>Size guide (sample, cm)</summary><table><tr><th>Size<th>S<th>M<th>L<th>XL<th>2XL<tr><td>${p.id=='cargo'?'Waist<td>76<td>81<td>86<td>91<td>97':'Chest<td>112<td>118<td>124<td>130<td>136'}</table></details><button class="btn red wide" data-add="${p.id}" ${out(p)?'disabled':''}>ADD TO BAG</button></div></div>`;
+function open(v){view=v;const el=$('#panel'),x='<button class="x" data-act="close" aria-label="Close">×</button>';el.className='panel';
+if(v=='bag'){sync();const t=subtotal(),need=DB.s.ship;
+const r=evalPromo(applied,t),off=r.discount;
+el.innerHTML=x+`<h2>Your Bag</h2><p>${t>=need?'You have free express shipping.':`${C}${need-t} away from free express shipping.`}</p><div class="meter"><i style="width:${Math.min(100,t/(need||1)*100)}%"></i></div>`+(bag.map((i,n)=>{const p=get(i.id);return`<div class="row"><img src="${esc(p.img[0])}" alt=""><div>${esc(p.n)}<br>${C}${price(p)*i.q}<br><select data-n="${n}" aria-label="Size">${ALL_SIZES.filter(s=>p.stock[s]>0).map(s=>`<option ${s==i.s?'selected':''}>${s}</option>`).join('')}</select><button class="pill" data-q="-1" data-n="${n}">−</button> ${i.q} <button class="pill" data-q="1" data-n="${n}">+</button> <button class="pill" data-rm="${n}">Remove</button></div></div>`}).join('')||'<p>Your bag is empty. Add a piece to get started.</p>')+(t?`<form id="code" class="news"><input placeholder="Promo code" value="${r.valid?esc(applied):''}" aria-label="Promo code"><button>→</button></form>${off?`<p>Discount: −${C}${off.toFixed(2)}</p>`:''}<h3>Subtotal ${C}${(t-off).toFixed(2)}</h3><button class="btn red wide" data-act="checkout">DEMO CHECKOUT (NO PAYMENT)</button>`:'')}
+else if(v=='search'){el.innerHTML=x+'<h2>Search</h2><input id="search" placeholder="Name or category" aria-label="Search products"><div id="results"></div>';find('')}
+else if(v=='acct'){el.innerHTML=x+account();if(user)showOrders()}
+else if(v=='wish'){el.innerHTML=x+'<h2>Wishlist</h2>'+(P.filter(p=>wish.includes(p.id)).map(row).join('')||'<p>Tap a heart on any piece to save it here.</p>')}
+else{el.className='panel mid';el.innerHTML=x+detail(get(v))+`<a class="btn wide" href="product.html#${v}">VIEW FULL DETAILS</a>`}
+$('#veil').className='veil on';document.body.style.overflow='hidden';if(v=='search')$('#search').focus();else el.querySelector('.x').focus()}
+const close=()=>{view='';$('#veil').className='veil';document.body.style.overflow=''};
+function sync(){bag=bag.filter(i=>get(i.id));$('#count').textContent=bag.reduce((a,i)=>a+i.q,0);save()}
+document.addEventListener('click',e=>{if(e.target.id=='veil')return close();const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+if(d.say){e.preventDefault();say(d.say)}
+if(d.f){filter=d.f;grid();$('.links').classList.remove('on')}
+if(b.closest('.links'))$('.links').classList.remove('on');
+if(d.act=='menu')$('.links').classList.toggle('on');else if(d.act=='close')close();else if(d.act=='checkout')checkout();else if(d.act=='mode'){signup=!signup;open('acct')}else if(d.act=='google')Auth.signInWithGoogle().catch(x=>{const el=$('#err');if(el)el.textContent=msg(x)});else if(d.act=='signout')Auth.signOut();else if(d.act)open(d.act);
+if(d.view)open(d.view);
+if(d.size){sel[d.id]=d.size;[...b.parentNode.children].forEach(c=>{c.classList.toggle('a',c==b);c.setAttribute('aria-pressed',c==b)})}
+if(d.add){const s=pick(get(d.add)),i=bag.find(i=>i.id==d.add&&i.s==s);if(i&&i.q>=get(d.add).stock[s])return say('No more stock in that size');i?i.q++:bag.push({id:d.add,s,q:1});sync();say(`Added to bag: ${get(d.add).n}, size ${s}`);open('bag')}
+if(d.heart){const h=d.heart,on=!wish.includes(h);wish=on?[...wish,h]:wish.filter(x=>x!=h);save();grid();say(on?'Saved to wishlist':'Removed from wishlist')}
+if(d.q){const i=bag[d.n];i.q=Math.max(1,Math.min(get(i.id).stock[i.s],i.q+ +d.q));sync();open('bag')}
+if(d.rm){bag.splice(d.rm,1);sync();open('bag')}});
+document.addEventListener('change',e=>{if(e.target.matches('select[data-n]')){const i=bag[e.target.dataset.n];i.s=e.target.value;const m=bag.find(o=>o!=i&&o.id==i.id&&o.s==i.s);if(m){m.q=Math.min(get(i.id).stock[i.s],m.q+i.q);bag.splice(bag.indexOf(i),1)}sync();open('bag')}});
+document.addEventListener('input',e=>{if(e.target.id=='search')find(e.target.value)});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')close()});
+if($('#news'))$('#news').onsubmit=e=>{e.preventDefault();e.target.reset();say('Demo: sign-up is not connected yet')};
+let fade;function slide(n){const list=DB.s.slides,h=list[n],el=$('.hero');el.classList.add('fade');clearTimeout(fade);
+fade=setTimeout(()=>{$('#hero').src=h.img;$('#hero').alt=h.head;$('h1').textContent=h.head;$('.sub').textContent=h.sub;$('.hero p').textContent=h.tag;$('.hero .btn.red').textContent=h.cta;el.classList.remove('fade')},250);
+$('#dots').innerHTML=list.map((_,i)=>`<button class="${i==n?'a':''}" data-s="${i}" aria-label="Slide ${i+1}"></button>`).join('')+` 0${n+1} / 0${list.length}`}
+if($('#dots'))$('#dots').onclick=e=>e.target.dataset.s&&slide(+e.target.dataset.s);
+addEventListener('scroll',()=>{$('nav').classList.toggle('on',scrollY>30);$('.mark')&&($('.mark').style.transform=`translateY(${scrollY*.15}px)`)},{passive:true});
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!still&&$('.mark'))addEventListener('mousemove',e=>$('.mark').style.transform=`translate(${(e.clientX/innerWidth-.5)*-30}px,${(e.clientY/innerHeight-.5)*-20}px)`);
+const io=new IntersectionObserver(l=>l.forEach(x=>x.isIntersecting&&x.target.classList.add('in')),{threshold:.1});$$('.rv').forEach(x=>io.observe(x));
+const cv=$('canvas'),g=cv.getContext('2d'),size=()=>{cv.width=innerWidth;cv.height=innerHeight};size();addEventListener('resize',size);
+const em=Array.from({length:innerWidth<700?30:65},(_,i)=>({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.4,v:Math.random()*.0007+.0002,o:Math.random()*6,c:i%5?'#ff2a35':'#fff'}));
+(function tick(t=0){g.clearRect(0,0,cv.width,cv.height);for(const p of em){p.y=(p.y-p.v+1)%1;g.globalAlpha=Math.sin(p.y*Math.PI)*(.35+.25*Math.sin(t/700+p.o));g.fillStyle=p.c;g.beginPath();g.arc(p.x*cv.width+Math.sin(t/1500+p.o)*14,p.y*cv.height,p.r,0,7);g.fill()}if(!still)requestAnimationFrame(tick)})();
+function route(){const h=location.hash.slice(1);
+if($('#product')){const p=get(h)||P[0];if(!p)return;$('#product').innerHTML=detail(p);document.title=p.n+' | ELITE'}
+else if($('#tabs')){const f=h.toUpperCase();if(['OUTERWEAR','HOODIES','BOTTOMS','ACCESSORIES'].includes(f))filter=f}
+grid();icons()}
+addEventListener('hashchange',route);
+if($('#hero'))slide(0);route();sync();
+
+const subtotal=()=>bag.reduce((a,i)=>a+price(get(i.id))*i.q,0);
+function evalPromo(codeStr,t){const c=DB.codes.find(c=>c.code==String(codeStr).trim().toUpperCase()),no=reason=>({valid:false,discount:0,reason});
+if(!c||!c.on)return no('Invalid code');if(c.exp&&new Date(c.exp+'T23:59:59')<new Date())return no('Code expired');if(t<c.min)return no('Minimum order not met');
+return{valid:true,discount:Math.min(t,c.type=='%'?t*c.val/100:+c.val),reason:'Code applied'}}
+let applied=localStorage.elcode||'';
+bag=bag.filter(i=>get(i.id)&&!out(get(i.id))&&get(i.id).stock[i.s]>0);bag.forEach(i=>i.q=Math.min(i.q,get(i.id).stock[i.s]));sync();
+document.addEventListener('submit',e=>{if(e.target.id!='code')return;e.preventDefault();applied=localStorage.elcode=e.target.querySelector('input').value.trim().toUpperCase();cloudPush();open('bag');say(applied?evalPromo(applied,subtotal()).reason:'Promo code removed')});
+const adminButton=()=>document.body.insertAdjacentHTML('beforeend','<a class="btn red" href="admin.html" style="position:fixed;left:12px;bottom:12px;z-index:25;background:var(--bg)">✎ Admin mode: open dashboard</a>');
+addEventListener('storage',e=>e.key=='eldb'&&location.reload());
+
+var user=null,ready=false,busy=false,signup=false,queue=Promise.resolve();
+function cloudPush(){if(!ready)return;localStorage.eldirty=1;UserState.saveCloudState(user.uid,{bag,wish,appliedCode:applied}).then(()=>localStorage.removeItem('eldirty'),()=>say('Could not sync your bag'))}
+const msg=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong password.','auth/email-already-in-use':'That email already has an account.','auth/weak-password':'Use at least 6 characters.','auth/popup-closed-by-user':'Google sign-in was cancelled.','auth/popup-blocked':'Allow pop-ups for this site, then try again.','auth/unauthorized-domain':'Add this domain under Authentication settings in Firebase.','auth/invalid-email':'Enter a valid email.','auth/too-many-requests':'Too many attempts. Try again later.'}[e.code]||e.message);
+function account(){if(!user)return`<h2>${signup?'Create account':'Sign in'}</h2><form id="auth">${signup?'<input class="field" name="name" placeholder="Full name (optional)">':''}<input class="field" name="email" type="email" placeholder="Email" required><input class="field" name="pw" type="password" placeholder="Password" minlength="6" required><p id="err" role="alert" style="color:var(--red)"></p><button class="btn red wide">${signup?'CREATE ACCOUNT':'SIGN IN'}</button></form><button class="btn wide" data-act="google">CONTINUE WITH GOOGLE</button><button class="btn wide" data-act="mode">${signup?'I already have an account':'Create an account'}</button>`;
+return`<h2>Account</h2><p>${esc(user.fullName)}<br>${esc(user.email)}<br>Saved pieces: ${wish.length}</p><h3>Order history</h3><div id="orders">Loading…</div>${user.role=='admin'?'<a class="btn red wide" href="admin.html">ADMIN DASHBOARD</a>':''}<button class="btn wide" data-act="signout">SIGN OUT</button>`}
+function showOrders(){const set=h=>{const el=$('#orders');if(el)el.innerHTML=h};Orders.listMyOrders(user.uid).then(l=>set(l.map(o=>`<div class="row">${esc(o.createdAt?.toDate().toLocaleDateString()||'Just now')} · ${esc(o.items.reduce((a,i)=>a+i.q,0))} items · ${C}${esc((+o.total).toFixed(2))} · ${esc(o.status)}</div>`).join('')||'<p>No orders yet.</p>'),()=>set('<p>Orders could not load. Try again shortly.</p>'))}
+async function checkout(){if(!user){signup=false;open('acct');return say('Sign in to place a demo order')}
+if(busy||!bag.length)return;busy=true;try{const t=subtotal(),r=evalPromo(applied,t);await Orders.createDemoOrder({userId:user.uid,items:bag.map(i=>({...i,name:get(i.id).n,price:price(get(i.id))})),subtotal:t,discount:r.discount,promoCode:r.valid?applied:''});bag=[];applied='';localStorage.removeItem('elcode');sync();open('acct');say('Demo order saved. No payment taken.')}catch(e){say(msg(e))}busy=false}
+document.addEventListener('submit',async e=>{if(e.target.id!='auth')return;e.preventDefault();const v=Object.fromEntries(new FormData(e.target));try{signup?await Auth.signUp(v.email,v.pw,v.name||''):await Auth.signIn(v.email,v.pw)}catch(x){const el=$('#err');if(el)el.textContent=msg(x)}});
+async function onUser(p){user=p;ready=false;$('#who').textContent=p?(p.fullName||p.email)[0].toUpperCase():'';
+if(p){const s=await UserState.mergeGuestStateOnLogin(p.uid);bag=s.bag;wish=s.wish;applied=localStorage.elcode=s.appliedCode;bag=bag.filter(i=>get(i.id)&&!out(get(i.id))&&get(i.id).stock[i.s]>0);ready=true;sync();if(p.role=='admin')adminButton()}
+else if(localStorage.elowner){['elowner','elcode','eldirty'].forEach(k=>localStorage.removeItem(k));bag=[];wish=[];applied='';sync()}
+grid();if(view=='acct')open('acct')}
+Store.sync().then(changed=>changed?location.reload():Auth.onAuthChange(p=>queue=queue.then(()=>onUser(p)).catch(e=>say(msg(e)))));

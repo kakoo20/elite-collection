@@ -1,5 +1,5 @@
 // PASTE YOUR KEYS (Firebase console > Project settings > Your apps > Web app)
-export const firebaseConfig={apiKey:'PASTE_API_KEY',authDomain:'PASTE.firebaseapp.com',projectId:'PASTE_PROJECT_ID',storageBucket:'PASTE_BUCKET',messagingSenderId:'PASTE_ID',appId:'PASTE_APP_ID'};
+export const firebaseConfig={apiKey:'AIzaSyB9ipZDCm5pUjXvsmBvlV3n3oHlHF_JuE4',authDomain:'elite-collection-86f28.firebaseapp.com',projectId:'elite-collection-86f28',storageBucket:'elite-collection-86f28.firebasestorage.app',messagingSenderId:'857009571306',appId:'1:857009571306:web:700312a1dc9a7c0c1e5e93'};
 let fb=null;
 if(!firebaseConfig.apiKey.startsWith('PASTE')){
  const [A,a,f,s]=await Promise.all(['app','auth','firestore','storage'].map(n=>import(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`)));

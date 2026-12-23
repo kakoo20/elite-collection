@@ -41,7 +41,7 @@ else if(v=='wish'){el.innerHTML=x+'<h2>Wishlist</h2>'+(P.filter(p=>wish.includes
 else{el.className='panel mid';el.innerHTML=x+detail(get(v))+`<a class="btn wide" href="product.html#${v}">VIEW FULL DETAILS</a>`}
 $('#veil').className='veil on';document.body.style.overflow='hidden';if(v=='search')$('#search').focus();else el.querySelector('.x').focus()}
 const close=()=>{view='';$('#veil').className='veil';document.body.style.overflow=''};
-function sync(){bag=bag.filter(i=>get(i.id));$('#count').textContent=bag.reduce((a,i)=>a+i.q,0);save()}
+function sync() {bag = bag.filter(i => get(i.id) && get(i.id).stock?.[i.s] > 0);$('#count').textContent = bag.reduce((a, i) => a + i.q, 0);save();}
 document.addEventListener('click',e=>{if(e.target.id=='veil')return close();const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
 if(d.say){e.preventDefault();say(d.say)}
 if(d.f){filter=d.f;grid();$('.links').classList.remove('on')}

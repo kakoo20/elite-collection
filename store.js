@@ -31,7 +31,7 @@ const readProfile=async(f,u)=>{if(!u)return null;const d=(await f.getDoc(f.doc(f
 const Auth={
  async signUp(email,pw,fullName){const f=await need(),{user}=await f.createUserWithEmailAndPassword(f.auth,email,pw);await f.setDoc(f.doc(f.db,'users',user.uid),{email,fullName,role:'customer'});profile=await readProfile(f,user);this.cb?.(profile)},
  async signIn(email,pw){const f=await need();await f.signInWithEmailAndPassword(f.auth,email,pw)},
- async signInWithGoogle(){const f=await need(),{user}=await f.signInWithPopup(f.auth,new f.GoogleAuthProvider()),ref=f.doc(f.db,'users',user.uid);if(!(await f.getDoc(ref)).data())await f.setDoc(ref,{email:user.email,fullName:user.displayName||'',role:'customer'});profile=await readProfile(f,user);this.cb?.(profile)},
+ async signInWithGoogle(){const f=await need(),{user}=await f.signInWithPopup(f.auth,new f.GoogleAuthProvider()),ref=f.doc(f.db,'users',user.uid);if(!(await f.getDoc(ref)).data())await f.setDoc(ref,{email:user.email,fullName:user.displayName||'',role:'customer'});profile=await readProfile(f,user)},
  async signOut(){const f=await need();await f.signOut(f.auth)},
  onAuthChange(cb){this.cb=cb;return need().then(f=>f.onAuthStateChanged(f.auth,async u=>{profile=await readProfile(f,u);cb(profile)}),()=>{})},
  getProfile:()=>profile};

@@ -3,14 +3,29 @@ service cloud.firestore {
  match /databases/{db}/documents {
   function own(uid) { return request.auth != null && request.auth.uid == uid; }
   function admin() { return request.auth != null && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
+  function validUser() { let d = request.resource.data; return d.keys().hasOnly(['email','fullName','role']) && d.get('fullName','') is string && d.get('fullName','').size() <= 200; }
   match /users/{uid} {
    allow read: if own(uid);
-   allow create: if own(uid) && request.resource.data.role == 'customer';
-   allow update: if own(uid) && request.resource.data.role == resource.data.role;
+   allow create: if own(uid) && request.resource.data.role == 'customer' && validUser();
+   allow update: if own(uid) && request.resource.data.role == resource.data.role && validUser();
   }
-  match /userState/{uid} { allow read, write: if own(uid); }
+  match /userState/{uid} {
+   allow read: if own(uid);
+   allow write: if own(uid) && request.resource.data.keys().hasOnly(['bag','wish','appliedCode','updatedAt'])
+     && request.resource.data.bag is list && request.resource.data.bag.size() <= 100
+     && request.resource.data.wish is list && request.resource.data.wish.size() <= 200
+     && request.resource.data.appliedCode is string && request.resource.data.appliedCode.size() <= 100;
+  }
+  match /codes/{code} { allow get: if true; allow list, write: if admin(); }
   match /orders/{id} {
-   allow create: if request.auth != null && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'demo';
+   allow create: if request.auth != null
+     && request.resource.data.keys().hasOnly(['userId','items','subtotal','discount','promoCode','total','status','createdAt'])
+     && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'pending'
+     && request.resource.data.items is list && request.resource.data.items.size() <= 30
+     && request.resource.data.subtotal is number && request.resource.data.discount is number
+     && request.resource.data.discount >= 0 && request.resource.data.discount <= request.resource.data.subtotal
+     && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount
+     && request.resource.data.createdAt == request.time;
    allow read: if request.auth != null && (resource.data.userId == request.auth.uid || admin());
   }
   match /storeConfig/main { allow read: if true; allow write: if admin(); }

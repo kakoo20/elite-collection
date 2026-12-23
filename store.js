@@ -35,7 +35,6 @@ const Auth={
  async reset(email){const f=await need();await f.sendPasswordResetEmail(f.auth,email)},
  async signUp(email,pw,fullName){const f=await need(),{user}=await f.createUserWithEmailAndPassword(f.auth,email,pw);await f.setDoc(f.doc(f.db,'users',user.uid),{email,fullName,role:'customer'});await f.updateProfile(user,{displayName:fullName});profile=await readProfile(f,user);this.cb?.(profile)},
  async signIn(email,pw){const f=await need();await f.signInWithEmailAndPassword(f.auth,email,pw)},
- async google(){const f=await need();await f.signInWithPopup(f.auth,new f.GoogleAuthProvider())},
  async signOut(){const f=await need();await f.signOut(f.auth)},
  onAuthChange(cb){this.cb=cb;return need().then(f=>f.onAuthStateChanged(f.auth,async u=>{profile=await readProfile(f,u);cb(profile)}),()=>{})},
  getProfile:()=>profile};

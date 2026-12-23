@@ -31,7 +31,7 @@ if(a=='toggle'){const x={...codes.find(x=>x.code==id)};x.on=!x.on;await runCode(
 if(a=='unpromo')await runCode(()=>Codes.remove(id),'Promo code deleted');
 if(a=='addslide')draft.push({img:'',head:'',sub:'',tag:'',cta:'SHOP THE COLLECTION →'});if(a=='unslide')draft.splice(id,1);
 if(a=='reset'){draft=null;barDraft=null;await run(()=>Store.reset(),'Demo data restored')}render()};
-app.onchange=async e=>{const t=e.target;if(t.type!='file'||!t.files[0])return;try{const u=await Store.uploadImage(t.files[0]);read();if(t.dataset.slide)draft[t.dataset.slide].img=u;else pics.push(u);render()}catch(x){say('Upload failed: '+x.message)}};
+app.onchange=async e=>{const t=e.target;if(t.type!='file'||!t.files[0])return;try{const u=await Store.uploadImage(t.files[0]);read();if(t.dataset.slide)draft[t.dataset.slide].img=u;else pics.push(u);render()}catch(x){say(x.code?.startsWith('storage/')?'Photo uploads need the Blaze plan. Paste an image link instead.':'Upload failed: '+x.message)}};
 app.onsubmit=async e=>{e.preventDefault();const form=e.target,v=Object.fromEntries(new FormData(form));
 if(form.id=='login'){Auth.signIn(v.u,v.pw).catch(x=>say({'auth/invalid-credential':'Wrong email or password','auth/too-many-requests':'Too many attempts. Try again later.','auth/network-request-failed':'Network problem. Check your connection.','auth/invalid-email':'Enter a valid email.','auth/user-disabled':'This account is disabled.'}[x.code]||x.message));return}
 if(form.id=='product'){read();if(editing.sale>0&&editing.sale>=editing.p)return say('Sale price must be lower than the regular price.');if(!pics.length)return say('Add at least one photo');editing.img=pics;if(await run(()=>Store.updateProduct(editing),'Product updated'))editing=null}

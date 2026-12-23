@@ -90,3 +90,10 @@ function priceAndReserveStock(book, o) {
     else stockSheet.appendRow([u.key, u.newSold]);
   });
 }
+
+// Run this once from the editor: it asks for permissions and checks the catalog.
+function setup() {
+  SpreadsheetApp.getActiveSpreadsheet().getName();
+  var cfg = getDocument('storeConfig/main');
+  console.log(cfg ? 'OK: ' + cfg.products.length + ' products found' : 'PROBLEM: catalog not found');
+}

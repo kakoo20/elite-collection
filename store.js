@@ -17,7 +17,7 @@ const Store={
  updateProduct(p){this.edit(d=>{const i=d.products.findIndex(x=>x.id==p.id);i<0?d.products.push(p):d.products[i]=p})},
  deleteProduct(id){this.edit(d=>d.products=d.products.filter(x=>x.id!=id))},
  saveSettings(o){this.edit(d=>Object.assign(d.s,o))},
- reset(){this.set(structuredClone(DEF))},
+ reset(){this.set({...structuredClone(DEF),rev:this.get().rev})},
  uploadImage(file){return new Promise((ok,no)=>{const i=new Image(),src=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(src);const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const g=c.getContext('2d');g.drawImage(i,0,0,c.width,c.height);let alpha=false;if(/png|webp/.test(file.type)){const d=g.getImageData(0,0,c.width,c.height).data;for(let n=3;n<d.length;n+=4)if(d[n]<255){alpha=true;break}}ok(c.toDataURL(alpha?file.type:'image/jpeg',.82))};i.onerror=()=>{URL.revokeObjectURL(src);no(Error('Unsupported image file'))};i.src=src})}
 };
 
@@ -35,6 +35,7 @@ const Auth={
  async reset(email){const f=await need();await f.sendPasswordResetEmail(f.auth,email)},
  async signUp(email,pw,fullName){const f=await need(),{user}=await f.createUserWithEmailAndPassword(f.auth,email,pw);await f.setDoc(f.doc(f.db,'users',user.uid),{email,fullName,role:'customer'});await f.updateProfile(user,{displayName:fullName});profile=await readProfile(f,user);this.cb?.(profile)},
  async signIn(email,pw){const f=await need();await f.signInWithEmailAndPassword(f.auth,email,pw)},
+ async google(){const f=await need();await f.signInWithPopup(f.auth,new f.GoogleAuthProvider())},
  async signOut(){const f=await need();await f.signOut(f.auth)},
  onAuthChange(cb){this.cb=cb;return need().then(f=>f.onAuthStateChanged(f.auth,async u=>{profile=await readProfile(f,u);cb(profile)}),()=>{})},
  getProfile:()=>profile};

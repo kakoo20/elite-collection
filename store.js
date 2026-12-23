@@ -1,3 +1,5 @@
+// Paste your Google Apps Script web app URL between the quotes (it ends with /exec)
+const ORDERS_URL='https://script.google.com/macros/s/AKfycbwQ1nwZgsLVf563AcP_jSu_gUv8lb7DaT3eNBVVcqoPgqOyFJOk5AZ2-EcwfY-HudPB/exec';
 // Data layer. Replace these functions with API calls when you add a backend.
 const SIZES=['S','M','L','XL','2XL'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

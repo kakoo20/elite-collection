@@ -1,0 +1,4 @@
+orders-script.gs
+*.rules
+firebase.json
+firestore.indexes.json

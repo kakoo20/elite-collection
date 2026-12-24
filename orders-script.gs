@@ -2,7 +2,9 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    if (!e.postData || e.postData.contents.length > 10000) throw new Error('invalid');
     var o = JSON.parse(e.postData.contents);
+    if (o.hp_field) throw new Error('invalid'); // only bots fill the hidden field
     var rawPhone = String(o.phone || '').trim();
     if (!/^[+\d\s\-()]{8,20}$/.test(rawPhone)) throw new Error('invalid');
     var phone = rawPhone.replace(/\D/g, '');
@@ -15,7 +17,7 @@ function doPost(e) {
       if (n >= 60 || cache.get(phone)) throw new Error('rate');
       priceAndReserveStock(book, o);
       // The leading apostrophe keeps phone zeros and blocks formulas typed by strangers.
-      var safe = function (v, max) { v = String(v || '').slice(0, max || 500); return /^[=+\-@0]/.test(v) ? "'" + v : v; };
+      var safe = function (v, max) { v = String(v || '').trim().slice(0, max || 500); return /^[=+\-@0]/.test(v) ? "'" + v : v; };
       sheet.appendRow([new Date(), safe(o.id), safe(o.name), safe(o.phone), safe(o.wilaya), safe(o.address), safe(o.items, 5000),
         Number(o.subtotal) || 0, Number(o.discount) || 0, Number(o.total) || 0, safe(o.code), safe(o.note), safe(o.email), 'New']);
       cache.put(all, String(n + 1), 600);
@@ -24,7 +26,7 @@ function doPost(e) {
     return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     console.error(err);
-    return ContentService.createTextOutput(JSON.stringify({ok: false, error: err.message})).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ok: false, error: ['invalid', 'rate', 'limit', 'Out of stock'].indexOf(err.message) > -1 ? err.message : 'server'})).setMimeType(ContentService.MimeType.JSON);
   } finally {
     lock.releaseLock();
   }
@@ -71,6 +73,7 @@ function priceAndReserveStock(book, o) {
   o.items = lines.map(function (l) {
     var p = cfg.products.filter(function (x) { return x.id === l.id; })[0], q = Number(l.q), key = l.id + '|' + l.s;
     if (!p || used[key] || p.tags.indexOf('SOLD OUT') > -1 || q % 1 !== 0 || q < 1) throw new Error('bad item');
+    if (q > 5) throw new Error('limit');
     var avail = (Number(p.stock[l.s]) || 0) - (soldMap[key] || 0);
     if (q > avail) throw new Error('Out of stock');
     used[key] = true;

@@ -4,9 +4,9 @@ export const firebaseConfig={apiKey:'AIzaSyB9ipZDCm5pUjXvsmBvlV3n3oHlHF_JuE4',au
 const APPCHECK_KEY='';
 let fb=null;
 if(!firebaseConfig.apiKey.startsWith('PASTE')){
- const [A,a,f,s]=await Promise.all(['app','auth','firestore','storage'].map(n=>import(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`)));
+ const [A,a,f,s]=await Promise.all(['app','auth','firestore','storage'].map(n=>import(`https://www.gstatic.com/firebasejs/12.19.0/firebase-${n}.js`)));
  const app=A.initializeApp(firebaseConfig);
- if(APPCHECK_KEY){const c=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js');c.initializeAppCheck(app,{provider:new c.ReCaptchaV3Provider(APPCHECK_KEY),isTokenAutoRefreshEnabled:true})}
+ if(APPCHECK_KEY){const c=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js');c.initializeAppCheck(app,{provider:new c.ReCaptchaV3Provider(APPCHECK_KEY),isTokenAutoRefreshEnabled:true})}
  fb={...a,...f,...s,auth:a.getAuth(app),db:f.getFirestore(app),storage:s.getStorage(app)};
 }
 export default fb;
